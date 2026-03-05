@@ -1,4 +1,3 @@
-// orderController.js
 const db = require("../db");
 const { v4: uuidv4 } = require("uuid");
 
@@ -14,7 +13,6 @@ exports.createOrder = async (req, res) => {
   const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   try {
-    // 1️⃣ Insert order
     const [orderResult] = await db.query(
       `INSERT INTO tbl_orders 
         (order_number, user_id, customer_name, customer_email,
@@ -45,15 +43,12 @@ exports.createOrder = async (req, res) => {
 
     const orderId = orderResult.insertId;
 
-    // 2️⃣ Insert order items
     for (const item of items) {
       await db.query(
         "INSERT INTO tbl_order_items (order_id, product_name, sku, quantity, price) VALUES (?, ?, ?, ?,?)",
         [orderId, item.product_name, item.sku || null, item.quantity, item.price]
       );
     }
-
-    // 3️⃣ Insert initial tracking
 
     const locationParts = [];
 
@@ -89,92 +84,6 @@ exports.createOrder = async (req, res) => {
     res.status(500).json({ error: "Internal server error" });
   }
 };
-
-// Get all orders
-// exports.getAllOrders = async (req, res) => {
-//   try {
-//     // 1️⃣ Get all orders
-//     const [orders] = await db.query(`
-//       SELECT 
-//         id,
-//         order_number,
-//         user_id,
-//         customer_name,
-//         customer_email,
-//         total_amount,
-//         status,
-//         created_at,
-//         updated_at
-//       FROM tbl_orders
-//       ORDER BY created_at DESC
-//     `);
-
-//     // 2️⃣ Get items and tracking for each order
-//     const ordersWithDetails = await Promise.all(
-//       orders.map(async (order) => {
-//         const [items] = await db.query(
-//           `SELECT 
-//             id,
-//             order_id,
-//             product_name,
-//             quantity,
-//             price
-//            FROM tbl_order_items
-//            WHERE order_id = ?`,
-//           [order.id]
-//         );
-
-//         const [tracking] = await db.query(
-//           `SELECT 
-//             id,
-//             order_id,
-//             status,
-//             description,
-//             location,
-//             updated_by,
-//             created_at
-//            FROM tbl_order_tracking
-//            WHERE order_id = ?
-//            ORDER BY created_at ASC`,
-//           [order.id]
-//         );
-
-//         return {
-//           ...order,
-//           items: items || [],
-//           tracking: tracking || []
-//         };
-//       })
-//     );
-
-//     // 3️⃣ Calculate total orders of last month
-//     const [totalLastMonthResult] = await db.query(`
-//       SELECT COUNT(*) AS total_last_month
-//       FROM tbl_orders
-//       WHERE YEAR(created_at) = YEAR(CURDATE() - INTERVAL 1 MONTH)
-//         AND MONTH(created_at) = MONTH(CURDATE() - INTERVAL 1 MONTH)
-//     `);
-//     const totalLastMonth = totalLastMonthResult[0].total_last_month || 0;
-
-//     // 4️⃣ Send response
-//     res.status(200).json({
-//       status: 200,
-//       totalLastMonth,          // ✅ total orders from last month
-//       orders: ordersWithDetails
-//     });
-
-//   } catch (err) {
-//     console.error("Get all orders error:", err);
-
-//     res.status(500).json({
-//       status: 500,
-//       totalLastMonth: 0,
-//       orders: []
-//     });
-//   }
-// };
-
-
 exports.getAllOrders = async (req, res) => {
   try {
     // 1️⃣ Get all orders
